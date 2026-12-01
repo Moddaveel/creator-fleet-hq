@@ -108,6 +108,9 @@ function PlatformSection({ platform, clips, onPlay }) {
   );
 }
 
+// Set VITE_PROCESSOR_URL in Vercel once the clip processor is deployed
+const PROCESSOR_URL = import.meta.env.VITE_PROCESSOR_URL || "";
+
 export default function ContentStudioPage({ clips, setClips }) {
   const [chatAgent, setChatAgent] = useState(null);
   const [dragging, setDragging]   = useState(false);
@@ -116,7 +119,8 @@ export default function ContentStudioPage({ clips, setClips }) {
   const [playingClip, setPlayingClip] = useState(null);
 
   useEffect(() => {
-    fetch("https://chic-patience-production-5712.up.railway.app/clips")
+    if (!PROCESSOR_URL) return;
+    fetch(`${PROCESSOR_URL}/clips`)
       .then(r => r.json())
       .then(data => { if (Array.isArray(data) && data.length > 0) setClips(data); })
       .catch(e => console.error("Failed to load clips", e));
@@ -126,6 +130,7 @@ export default function ContentStudioPage({ clips, setClips }) {
   function handleFileInput(e) { processVods(Array.from(e.target.files||[])); }
   async function processVods(files) {
     if (!files.length) return;
+    if (!PROCESSOR_URL) { alert("Clip processing backend isn't connected yet."); return; }
     for (const file of files) {
       const vodId = Date.now()+Math.random();
       const vod = { id:vodId, name:file.name, size:(file.size/1e6).toFixed(1)+" MB", status:"uploading" };
@@ -135,7 +140,7 @@ export default function ContentStudioPage({ clips, setClips }) {
         const formData = new FormData();
         formData.append("vod", file);
         setVods(v => v.map(x => x.id===vodId ? {...x, status:"processing"} : x));
-        const res = await fetch("https://chic-patience-production-5712.up.railway.app/process", {
+        const res = await fetch(`${PROCESSOR_URL}/process`, {
           method: "POST",
           body: formData,
         });
@@ -145,7 +150,7 @@ export default function ContentStudioPage({ clips, setClips }) {
         const poll = setInterval(async () => {
           attempts++;
           try {
-            const clipsRes = await fetch("https://chic-patience-production-5712.up.railway.app/clips");
+            const clipsRes = await fetch(`${PROCESSOR_URL}/clips`);
             const newClips = await clipsRes.json();
             if (newClips.length > 0) {
               setClips(newClips);

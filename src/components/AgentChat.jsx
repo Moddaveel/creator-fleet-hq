@@ -41,7 +41,7 @@ export default function AgentChat({ agent, onClose, initialPrompt }) {
         body: JSON.stringify({ system: agent.context, max_tokens: 1000, messages: [...hist, { role: "user", content: u }] }),
       });
       const d = await res.json();
-      setMsgs(m => [...m, { role: "assistant", text: d.content?.find(b => b.type === "text")?.text || "Error." }]);
+      setMsgs(m => [...m, { role: "assistant", text: d.content?.find(b => b.type === "text")?.text || (d.error?.message || d.error || "Agent chat isn't connected yet (no API key set).") }]);
     } catch { setMsgs(m => [...m, { role: "assistant", text: "System error." }]); }
     setLoading(false);
   };
